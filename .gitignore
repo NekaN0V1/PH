@@ -1,0 +1,6 @@
+/Library
+*.log
+/.vscode
+/Temp
+.DS_Store
+.DS_Store
