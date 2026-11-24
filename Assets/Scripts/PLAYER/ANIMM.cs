@@ -1,3 +1,8 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using TMPro;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -6,59 +11,102 @@ using UnityEngine.UI;
 public class ANIMM : MonoBehaviour
 {
 
+    public static ANIMM Instance;
+
     //INPUT
     InputAction moveAction;
     InputAction sprintAction;
+    InputAction sarcasmAction;
 
+
+    [Header("Movevement Variables!")]
     //Public speeds for movement
-    public float sprintMultiplier;
+    public float sprintMultiplier = 1.0f;
     public float rotatoSpeed;
     public float moveSpeed;
+    public bool goons;
 
+
+    [Space(2)]
+    [Header("StaminaArea")]
     //Stamina
-    public float stamin;
-
+    public float stamin = 100.0f;
+    private float maxStamin = 100.0f;
     public Slider staminaBar;
 
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+
+    [Space(2)]
+    [Header("SarcasmArray")]
+    //Sarcasm
+    public string[] sarcasm;
+    int sarcasmCurSize;
+    public TextMeshPro dialouge;
+    [Tooltip("Should convert properly to actual seconds.")]
+    public int diaTimer;
+    private int sarcasmTimer = 0;
+    private bool meterTween = false;
+
+
+
+    #region Initialization
     void Start()
+    {
+        InitializeControls();
+        InitalizeBar();
+
+        sarcasmCurSize = sarcasm.Length;
+        dialouge.alpha = 0;
+    }
+
+    void Awake()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Destroy(Instance);
+        }
+    }
+
+    void InitializeControls()
     {
         moveAction = InputSystem.actions.FindAction("Move");
         sprintAction = InputSystem.actions.FindAction("Sprint");
-
-        sprintMultiplier = 1.0f;
-        stamin = 100.0f;
+        sarcasmAction = InputSystem.actions.FindAction("Interact");
     }
 
-    void FixedUpdate()
+    void InitalizeBar()
     {
-       // Only use when using the physics system
+        staminaBar.minValue = 0;
+        staminaBar.maxValue = 100;
+        staminaBar.SetDirection(Slider.Direction.LeftToRight, false);
     }
 
-    void OnCollisionEnter(Collision collision)
-    {
-        //Check to see if the Collider's name is "Chest"
-        // if (collision.collider.name == "Swing Dancing")
-        // {
-        //     //Output the message
-        //     Debug.Log("Chest is here!");
-        // }
-
-        // Debug.Log(collision.gameObject.name);
-    }
-
-    // Update is called once per frame
+    #endregion
+    
     void Update()
     {
+        Shovement();
+        StaminaBarfunc();
+        SarcasmTime();
+    }
 
+    #region Mechanics
+    void Shovement()
+    {
+        if (goons == false)
+        {
+            return;
+        }
 
         Vector2 rawMove = moveAction.ReadValue<Vector2>();
         Vector3 directionals = transform.forward * (rawMove.y * moveSpeed) * sprintMultiplier;
 
         transform.position += directionals * Time.deltaTime;
         transform.Rotate(new Vector3(0f, (rawMove.x * rotatoSpeed) * Time.deltaTime, 0f));
-
 
         // GetComponent<Animator>().SetFloat("forward", moveAction.ReadValue<Vector2>().y);
 
@@ -72,16 +120,74 @@ public class ANIMM : MonoBehaviour
             // GetComponent<Animator>().SetFloat("RUN", 0);
             sprintMultiplier = 1.0f;
         }
-
-        StaminaBarfunc();
     }
-
 
     void StaminaBarfunc()
     {
         stamin -= (0.5f * sprintMultiplier) * Time.deltaTime;
 
-        staminaBar.value = stamin;
+        if (meterTween == false)
+        {
+            staminaBar.value = stamin;
+        }
+        //staminaBar.value = Mathf.Lerp(staminaBar.value, stamin, 20);
     }
+
+
+
+    void SarcasmTime()
+    {
+
+        if (sarcasmAction.WasPressedThisFrame())
+        {
+            dialouge.SetText(sarcasm[UnityEngine.Random.Range(0, sarcasmCurSize)]);
+            dialouge.alpha = 225;
+            sarcasmTimer = diaTimer * 60;
+            stamin += 20;
+            stamin = Mathf.Clamp(stamin, 0f, maxStamin);
+            StartCoroutine("StaminaBarTween");
+        }
+
+        if (sarcasmTimer > 0)
+        {
+            sarcasmTimer -= 1;
+        }
+
+        if (sarcasmTimer <= 0 & dialouge.alpha != 0)
+        {
+            dialouge.alpha -= 1;
+        }
+    }
+
+    #endregion
+
+    #region Coroutineys
+        IEnumerator StaminaBarTween()
+    {
+        // Debug.Log("Kiss the my ass");
+        // yield return new WaitForSeconds(2f);
+        // Debug.Log("Kiss the my ass again");
+        float elapsedTime = 0f;
+        float duration = 1f;
+
+        float start = staminaBar.value;
+        float end = stamin;
+        //float _x = start;
+        meterTween = true;
+
+        while (elapsedTime < duration)
+        {
+            float time = elapsedTime / duration;
+            staminaBar.value = Mathf.Lerp(start, end, time);
+            elapsedTime += Time.deltaTime;
+            yield return null;
+        }
+
+        staminaBar.value = end;
+        meterTween = false;
+
+
+    }
+    #endregion
 }
 
