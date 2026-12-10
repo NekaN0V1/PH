@@ -50,6 +50,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets/Scripts/GENERAL/CAM1.cs" />
+    <Compile Include="Assets/Scripts/SHOWING/ARRAYTHING.cs" />
     <Compile Include="Assets/Scripts/Text/textBillboard.cs" />
     <Compile Include="Assets/Scripts/PLAYER/ANIMM.cs" />
   </ItemGroup>

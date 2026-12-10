@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using TMPro;
 using Unity.VisualScripting;
+using UnityEditor.Callbacks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -48,12 +49,20 @@ public class ANIMM : MonoBehaviour
     private bool meterTween = false;
 
 
+    private Vector2 rawMove;
+    private Vector3 directionals;
+
+    private Rigidbody rb;
+
+
 
     #region Initialization
     void Start()
     {
         InitializeControls();
         InitalizeBar();
+
+        rb = GetComponent<Rigidbody>();
 
         sarcasmCurSize = sarcasm.Length;
         dialouge.alpha = 0;
@@ -89,35 +98,60 @@ public class ANIMM : MonoBehaviour
     
     void Update()
     {
-        Shovement();
+        Shmovement();
+        Animate();
         StaminaBarfunc();
         SarcasmTime();
     }
 
     #region Mechanics
-    void Shovement()
+    void Shmovement()
     {
         if (goons == false)
         {
             return;
         }
 
-        Vector2 rawMove = moveAction.ReadValue<Vector2>();
-        Vector3 directionals = transform.forward * (rawMove.y * moveSpeed) * sprintMultiplier;
+        rawMove = moveAction.ReadValue<Vector2>();
+        directionals = transform.forward * rawMove.y + transform.right * rawMove.x;
+        directionals *= moveSpeed * sprintMultiplier;
+        
+        //transform.forward * (rawMove.y * moveSpeed) * sprintMultiplier;
 
-        transform.position += directionals * Time.deltaTime;
-        transform.Rotate(new Vector3(0f, (rawMove.x * rotatoSpeed) * Time.deltaTime, 0f));
+        // transform.position += directionals * Time.deltaTime;
+        // transform.Rotate(new Vector3(0f, (rawMove.x * rotatoSpeed) * Time.deltaTime, 0f));
 
-        // GetComponent<Animator>().SetFloat("forward", moveAction.ReadValue<Vector2>().y);
 
-        if (sprintAction.IsPressed())
+    }
+
+    void FixedUpdate()
+    {
+        Vector3 v = new Vector3(directionals.x, rb.linearVelocity.y, directionals.z);
+
+        rb.AddForce(v - rb.linearVelocity, ForceMode.VelocityChange);
+        rb.angularVelocity = new Vector3(0f, rawMove.x * rotatoSpeed, 0f);
+        
+    }
+
+    void Animate()
+    {
+        if (moveAction.IsPressed())
         {
-            // GetComponent<Animator>().SetFloat("RUN", 1);
-            sprintMultiplier = 3.0f;
+            GetComponent<Animator>().SetBool("walking", true);
         }
         else
         {
-            // GetComponent<Animator>().SetFloat("RUN", 0);
+            GetComponent<Animator>().SetBool("walking", false);
+        }
+
+        if (sprintAction.IsPressed())
+        {
+            GetComponent<Animator>().SetBool("running", true);
+            sprintMultiplier = 1.5f;
+        }
+        else
+        {
+            GetComponent<Animator>().SetBool("running", false);
             sprintMultiplier = 1.0f;
         }
     }
@@ -141,7 +175,7 @@ public class ANIMM : MonoBehaviour
         if (sarcasmAction.WasPressedThisFrame())
         {
             dialouge.SetText(sarcasm[UnityEngine.Random.Range(0, sarcasmCurSize)]);
-            dialouge.alpha = 225;
+            dialouge.alpha = 255;
             sarcasmTimer = diaTimer * 60;
             stamin += 20;
             stamin = Mathf.Clamp(stamin, 0f, maxStamin);
@@ -162,7 +196,7 @@ public class ANIMM : MonoBehaviour
     #endregion
 
     #region Coroutineys
-        IEnumerator StaminaBarTween()
+    IEnumerator StaminaBarTween()
     {
         // Debug.Log("Kiss the my ass");
         // yield return new WaitForSeconds(2f);
